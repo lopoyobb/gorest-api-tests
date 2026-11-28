@@ -1,0 +1,10 @@
+# Secrets (API token)
+.env
+
+# Build output
+target/
+
+# IDE settings
+.vscode/
+.idea/
+*.iml

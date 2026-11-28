@@ -3,6 +3,11 @@ package com.kchatchawan.gorest.model;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+/**
+ * A GoRest user, used both as the request body and to read responses.
+ * Null fields are left out of the JSON (so "missing name" really sends no name, and POST sends no id).
+ * Unknown fields in a response are ignored, so the model keeps working if the API adds fields.
+ */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class User {

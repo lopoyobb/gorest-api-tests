@@ -26,6 +26,7 @@ UserApiTest  →  TestDataFactory builds a User
 | `src/main/.../constants/Endpoints.java` | Base URI and endpoint paths. |
 | `src/test/.../data/TestDataFactory.java` | All test data. Only the email is random. |
 | `src/test/.../assertion/UserAssertions.java` | Reusable assertions. |
+| `src/test/.../report/` | HTML test report, a new `result/result_<date>_<time>.html` per run. New test classes add `@ExtendWith(TestReportExtension.class)`. |
 | `src/test/.../tests/` | Test classes. |
 
 ## Rules
@@ -35,6 +36,7 @@ UserApiTest  →  TestDataFactory builds a User
 - call REST Assured (`given()`) directly from a test; add a method to `UserClient` instead;
 - hard-code URLs, tokens or headers in tests;
 - read, print, log or commit `.env` or the token;
+- commit generated reports in `result/`;
 - make a test depend on another test or on data that already exists in GoRest;
 - weaken or delete an assertion to make a failing test pass.
 

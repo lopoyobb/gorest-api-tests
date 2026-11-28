@@ -8,3 +8,10 @@ target/
 .vscode/
 .idea/
 *.iml
+
+# JVM crash logs
+hs_err_pid*.log
+replay_pid*.log
+
+# Test reports (one per run)
+result/

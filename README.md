@@ -7,9 +7,9 @@ Automated API tests for the [GoRest](https://gorest.co.in/) `/users` endpoint, b
 **Prerequisites:** Java 17+, Maven 3.8+, and a free GoRest access token (https://gorest.co.in/consumer/login).
 
 ```bash
-git clone <this-repo-url>
+git clone https://github.com/lopoyobb/gorest-api-tests.git
 cd gorest-api-tests
-cp .env.example .env          # then put your token in .env
+cp .env.example .env          # Windows cmd: copy .env.example .env, then put your token in .env
 mvn clean test
 ```
 
@@ -21,7 +21,30 @@ GOREST_API_TOKEN=your_token_here
 
 `.env` is listed in `.gitignore`, so the token is never committed. If there is no `.env` file, the token is read from the `GOREST_API_TOKEN` environment variable instead, which makes it easy to use in CI. If neither is set, the tests fail at once with a clear message.
 
-Test reports are written to `target/surefire-reports/`.
+## Test report
+
+Every `mvn clean test` run saves a new HTML report. Open the newest file in `result/` in any browser; no extra tools are needed.
+
+```
+result/
+├── result_2026-11-28_18-21-19.html
+└── result_2026-11-28_18-25-20.html   # one file per run, named by start date and time
+```
+
+The report shows:
+
+- **Summary**: a green "All tests passed" or a red "X test(s) failed" banner, and the number of passed, failed and skipped tests with the total time.
+- **One row per test**: a readable name (`shouldReturn404ForUnknownId` becomes "Should return 404 for unknown id"), the result and the duration.
+- **For a failed test**: the error message (for example `Expected status code <200> but was <404>`) and every HTTP call the test made, with method, URL, request body, status and response body. A failure can be understood from the report alone, without re-running the test.
+
+Two folders are involved:
+
+| Folder | What it is | In git? |
+|---|---|---|
+| `src/test/.../report/` | The code that builds the report | Yes |
+| `result/` | The generated reports, one per run | No (listed in `.gitignore`) |
+
+`result/` is outside `target/`, so `mvn clean` does not delete older reports. Request headers are never recorded, so the API token never appears in a report. The standard Maven reports are still written to `target/surefire-reports/`.
 
 ## Project structure
 
@@ -30,6 +53,7 @@ Test reports are written to `target/surefire-reports/`.
 ├── README.md
 ├── pom.xml
 ├── .env.example                          # template for the API token
+├── result/                               # generated HTML reports, one per run (not committed)
 └── src/
     ├── main/java/com/kchatchawan/gorest/
     │   ├── client/UserClient.java        # API client: every HTTP call to /users
@@ -38,6 +62,10 @@ Test reports are written to `target/surefire-reports/`.
     └── test/java/com/kchatchawan/gorest/
         ├── assertion/UserAssertions.java # reusable assertion helpers
         ├── data/TestDataFactory.java     # dynamic test data
+        ├── report/                       # builds the HTML test report
+        │   ├── TestReportExtension.java  #   JUnit extension: collects results, writes the file
+        │   ├── HttpCallRecorder.java     #   REST Assured filter: records each test's HTTP calls
+        │   └── ReportHtml.java           #   turns the results into one HTML page
         └── tests/UserApiTest.java        # test scenarios
 ```
 
@@ -54,9 +82,12 @@ Test reports are written to `target/surefire-reports/`.
 | **Test isolation and cleanup** | Each test creates its own user and does not depend on other tests or on existing data. `@AfterEach` deletes any user a test created. |
 | **Logging on failure** | `log().ifValidationFails()` prints the full request and response only when an assertion fails. Passing runs stay quiet, and the token is not printed on every run. |
 | **Framework in `src/main`, tests in `src/test`** | The client, model and endpoints are reusable code that does not depend on JUnit, so they could be packaged and used by other test projects. Assertions, test data and test classes are test-only code. |
+| **HTML test report** (`report/`) | `TestReportExtension` is a JUnit extension that writes a new `result/result_<date>_<time>.html` after each run. `HttpCallRecorder` is a REST Assured filter that keeps the HTTP calls of the current test, so a failure can be understood without re-running it. It lives in test code and does not change the client. |
 | **Rules for AI assistants** (`AGENTS.md`) | AI coding tools read this file before they change the code. It describes the request flow, the structure that must be kept, and what must not be changed (no direct HTTP calls in tests, no secrets in code or logs, no weakened assertions). An AI then works like a team member who follows the same conventions, not one who reorganises the project. |
 
 ## Test scenarios (11)
+
+Each test also has a Javadoc comment in `UserApiTest` that states what it does and what result it expects.
 
 ### Happy path (CRUD)
 
@@ -96,5 +127,5 @@ The negative cases cover the three main ways a client can be wrong: not authoris
 - **Automatic cleanup** in the client, so that any user created by a test is tracked and deleted, including when a negative test unexpectedly succeeds.
 - **Parameterized tests** for the 422 cases, which share the same pattern.
 - **CI pipeline** (GitHub Actions) that runs the tests on every push, with the token stored as a secret.
-- **Reporting** with Allure for readable test reports.
+- **Allure** if charts and trends across runs are needed; the built-in report keeps one file per run but does not compare them.
 - A `BaseClient` once more resources (posts, comments, todos) are added.

@@ -17,6 +17,11 @@ public final class TestDataFactory {
         return "user" + UUID.randomUUID().toString().substring(0, 8) + "@test.com";
     }
 
+    /** Returns a name of exactly the given length, for boundary tests on the name limit. */
+    public static String nameOfLength(int length) {
+        return "a".repeat(length);
+    }
+
     /** Returns a user that passes all GoRest validation. Negative tests change one field of it. */
     public static User validUser() {
         User user = new User();

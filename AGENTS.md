@@ -26,6 +26,7 @@ UserApiTest  →  TestDataFactory builds a User
 | `src/main/.../constants/Endpoints.java` | Base URI and endpoint paths. |
 | `src/test/.../data/TestDataFactory.java` | All test data. Only the email is random. |
 | `src/test/.../assertion/UserAssertions.java` | Reusable assertions. |
+| `src/test/resources/schemas/` | JSON schemas for user responses. Update them if the API response shape changes. |
 | `src/test/.../report/` | HTML test report, a new `result/result_<date>_<time>.html` per run. New test classes add `@ExtendWith(TestReportExtension.class)`. |
 | `src/test/.../tests/` | Test classes. |
 

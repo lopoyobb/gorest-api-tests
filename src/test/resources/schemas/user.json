@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "GoRest user",
+  "type": "object",
+  "required": ["id", "name", "email", "gender", "status"],
+  "properties": {
+    "id": { "type": "integer", "minimum": 1 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "email": { "type": "string", "pattern": "^[^@ ]+@[^@ ]+$" },
+    "gender": { "type": "string", "enum": ["male", "female"] },
+    "status": { "type": "string", "enum": ["active", "inactive"] }
+  }
+}

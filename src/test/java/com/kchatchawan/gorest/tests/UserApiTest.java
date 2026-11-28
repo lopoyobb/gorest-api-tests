@@ -10,18 +10,22 @@ import com.kchatchawan.gorest.model.User;
 import com.kchatchawan.gorest.report.TestReportExtension;
 import io.restassured.response.Response;
 
+import static com.kchatchawan.gorest.assertion.UserAssertions.assertUserList;
 import static com.kchatchawan.gorest.assertion.UserAssertions.assertValidationError;
 import static com.kchatchawan.gorest.assertion.UserAssertions.assertUserMatches;
 import static org.apache.http.HttpStatus.*;
 
 /**
- * CRUD and validation scenarios for the GoRest /users endpoint.
+ * CRUD, error-handling and edge-case scenarios for the GoRest /users endpoint.
  */
 @ExtendWith(TestReportExtension.class)
 public class UserApiTest {
 
     // Id of the user a test created; @AfterEach deletes it. JUnit creates a new instance per test, so it is never shared.
     private Integer createdUserId;
+
+    private static final int MAX_NAME_LENGTH = 200;
+    private static final int UNKNOWN_ID = 999999999;
     private final UserClient userClient = new UserClient();
 
     /** Deletes the user created by the test (if any) so no test data is left in GoRest. Expects 204. */
@@ -34,11 +38,11 @@ public class UserApiTest {
     }
 
     /**
-     * Test: GET /users. Expected: 200, the list endpoint is reachable.
+     * Test: GET /users. Expected: 200 and every user in the list matches the user JSON schema.
      */
     @Test
     void shouldGetUsers() {
-        userClient.getUsers().then().statusCode(SC_OK);
+        assertUserList(userClient.getUsers());
     }
 
     /**
@@ -48,9 +52,10 @@ public class UserApiTest {
     void shouldCreateNewUser() {
         User bodyData = TestDataFactory.validUser();
         Response created = userClient.createUser(bodyData);
-        assertUserMatches(created, SC_CREATED, bodyData);
-
+        // Saved before asserting, so @AfterEach still deletes the user if an assertion fails.
         createdUserId = created.path("id");
+
+        assertUserMatches(created, SC_CREATED, bodyData);
     }
 
     /**
@@ -114,7 +119,7 @@ public class UserApiTest {
      */
     @Test
     void shouldReturn404ForUnknownId() {
-        userClient.getUserById(999999999).then().statusCode(SC_NOT_FOUND);
+        userClient.getUserById(UNKNOWN_ID).then().statusCode(SC_NOT_FOUND);
     }
 
     /**
@@ -161,6 +166,84 @@ public class UserApiTest {
         User user = TestDataFactory.validUser();
         user.setEmail("not a correct email");
         assertValidationError(userClient.createUser(user), "email");
+    }
+
+    // ---------- Edge cases ----------
+
+    /**
+     * Test: POST a user whose name is an empty string (the key is sent, unlike the missing-name test).
+     * Expected: 422 with field "name".
+     */
+    @Test
+    void shouldRejectEmptyName() {
+        User user = TestDataFactory.validUser();
+        user.setName("");
+        assertValidationError(userClient.createUser(user), "name");
+    }
+
+    /**
+     * Test: POST a user whose name is exactly 200 characters, the documented maximum.
+     * Expected: 201 and the full name is stored (boundary value: the limit itself is allowed).
+     */
+    @Test
+    void shouldAcceptNameAtMaxLength() {
+        User user = TestDataFactory.validUser();
+        user.setName(TestDataFactory.nameOfLength(MAX_NAME_LENGTH));
+        Response created = userClient.createUser(user);
+        createdUserId = created.path("id");
+
+        assertUserMatches(created, SC_CREATED, user);
+    }
+
+    /**
+     * Test: POST a user whose name is 201 characters, one over the maximum.
+     * Expected: 422 with field "name" (boundary value: limit + 1 is rejected).
+     */
+    @Test
+    void shouldRejectNameOverMaxLength() {
+        User user = TestDataFactory.validUser();
+        user.setName(TestDataFactory.nameOfLength(MAX_NAME_LENGTH + 1));
+        assertValidationError(userClient.createUser(user), "name");
+    }
+
+    /**
+     * Test: POST a user with status "pending". Expected: 422 with field "status" (only active/inactive are allowed).
+     */
+    @Test
+    void shouldRejectInvalidStatus() {
+        User user = TestDataFactory.validUser();
+        user.setStatus("pending");
+        assertValidationError(userClient.createUser(user), "status");
+    }
+
+    /**
+     * Test: PUT a user id that does not exist. Expected: 404, an update must not create a new user.
+     */
+    @Test
+    void shouldReturn404WhenUpdatingUnknownUser() {
+        userClient.updateUser(UNKNOWN_ID, TestDataFactory.validUser()).then().statusCode(SC_NOT_FOUND);
+    }
+
+    /**
+     * Test: DELETE a user id that does not exist. Expected: 404.
+     */
+    @Test
+    void shouldReturn404WhenDeletingUnknownUser() {
+        userClient.deleteUser(UNKNOWN_ID).then().statusCode(SC_NOT_FOUND);
+    }
+
+    /**
+     * Test: create a user, then try to DELETE it with an invalid token. Expected: 401, and a GET with the
+     * valid token still returns the user, so the rejected request really changed nothing.
+     */
+    @Test
+    void shouldRejectDeleteWithInvalidToken() {
+        Response created = userClient.createUser(TestDataFactory.validUser());
+        created.then().statusCode(SC_CREATED);
+        createdUserId = created.path("id");
+
+        new UserClient("invalid-token").deleteUser(createdUserId).then().statusCode(SC_UNAUTHORIZED);
+        userClient.getUserById(createdUserId).then().statusCode(SC_OK);
     }
 
 }

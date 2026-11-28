@@ -23,7 +23,7 @@ UserApiTest  →  TestDataFactory builds a User
 |---|---|
 | `src/main/.../client/UserClient.java` | The only place that makes HTTP calls. Returns `Response` and does not assert. |
 | `src/main/.../model/User.java` | Request/response model. |
-| `src/main/.../constants/Endpoints.java` | Endpoint paths. |
+| `src/main/.../constants/Endpoints.java` | Base URI and endpoint paths. |
 | `src/test/.../data/TestDataFactory.java` | All test data. Only the email is random. |
 | `src/test/.../assertion/UserAssertions.java` | Reusable assertions. |
 | `src/test/.../tests/` | Test classes. |
@@ -40,6 +40,7 @@ UserApiTest  →  TestDataFactory builds a User
 
 **Always:**
 - clean up every user a test creates (via `createdUserId` and `@AfterEach`);
+- use `HttpStatus.SC_*` constants for status codes, not numbers;
 - follow the existing naming: test methods are `should...`, constants are `UPPER_CASE`;
 - update the scenario table in `README.md` when you add or remove a test;
 - run `mvn clean test` and confirm it passes before you finish.

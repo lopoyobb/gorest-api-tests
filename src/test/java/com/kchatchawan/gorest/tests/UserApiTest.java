@@ -10,6 +10,7 @@ import io.restassured.response.Response;
 
 import static com.kchatchawan.gorest.assertion.UserAssertions.assertValidationError;
 import static com.kchatchawan.gorest.assertion.UserAssertions.assertUserMatches;
+import static org.apache.http.HttpStatus.*;
 
 /**
  * CRUD and validation scenarios for the GoRest /users endpoint.
@@ -24,12 +25,12 @@ public class UserApiTest {
         if (createdUserId == null) {
             return;
         }
-        userClient.deleteUser(createdUserId).then().log().ifValidationFails().statusCode(204);
+        userClient.deleteUser(createdUserId).then().log().ifValidationFails().statusCode(SC_NO_CONTENT);
     }
 
     @Test
     void shouldGetUsers() {
-        userClient.getUsers().then().statusCode(200);
+        userClient.getUsers().then().statusCode(SC_OK);
 
     }
 
@@ -37,7 +38,7 @@ public class UserApiTest {
     void shouldCreateNewUser() {
         User bodyData = TestDataFactory.validUser();
         Response created = userClient.createUser(bodyData);
-        assertUserMatches(created, 201, bodyData);
+        assertUserMatches(created, SC_CREATED, bodyData);
 
         createdUserId = created.path("id");
     }
@@ -51,7 +52,7 @@ public class UserApiTest {
 
         Response response = userClient.getUserById(createdUserId);
 
-        assertUserMatches(response, 200, bodyData);
+        assertUserMatches(response, SC_OK, bodyData);
     }
 
     @Test
@@ -66,7 +67,7 @@ public class UserApiTest {
 
         Response response = userClient.updateUser(createdUserId, updated);
 
-        assertUserMatches(response, 200, updated);
+        assertUserMatches(response, SC_OK, updated);
     }
 
     @Test
@@ -75,26 +76,26 @@ public class UserApiTest {
         Response created = userClient.createUser(bodyData);
         Integer id = created.path("id");
 
-        userClient.deleteUser(id).then().statusCode(204);
-        userClient.getUserById(id).then().statusCode(404);
+        userClient.deleteUser(id).then().statusCode(SC_NO_CONTENT);
+        userClient.getUserById(id).then().statusCode(SC_NOT_FOUND);
     }
 
     @Test
     void shouldRejectInvalidToken() {
         UserClient badClient = new UserClient("invalid-token");
-        badClient.createUser(TestDataFactory.validUser()).then().statusCode(401);
+        badClient.createUser(TestDataFactory.validUser()).then().statusCode(SC_UNAUTHORIZED);
     }
 
     @Test
     void shouldReturn404ForUnknownId() {
-        userClient.getUserById(999999999).then().statusCode(404);
+        userClient.getUserById(999999999).then().statusCode(SC_NOT_FOUND);
     }
 
     @Test
     void shouldRejectDuplicateEmail() {
         User first = TestDataFactory.validUser();
         Response created = userClient.createUser(first);
-        created.then().statusCode(201);
+        created.then().statusCode(SC_CREATED);
         createdUserId = created.path("id");
 
         User duplicate = TestDataFactory.validUser();

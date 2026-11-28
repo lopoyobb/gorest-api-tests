@@ -33,7 +33,7 @@ Test reports are written to `target/surefire-reports/`.
 └── src/
     ├── main/java/com/kchatchawan/gorest/
     │   ├── client/UserClient.java        # API client: every HTTP call to /users
-    │   ├── constants/Endpoints.java      # endpoint paths
+    │   ├── constants/Endpoints.java      # base URI and endpoint paths
     │   └── model/User.java               # request/response model (Jackson POJO)
     └── test/java/com/kchatchawan/gorest/
         ├── assertion/UserAssertions.java # reusable assertion helpers
@@ -48,6 +48,7 @@ Test reports are written to `target/surefire-reports/`.
 | **API client layer** (`UserClient`) | Tests never touch the base URL, token or headers. A shared `request()` spec builds them once, so if the API changes, only the client changes. Each method returns the raw `Response` so a test can assert on any status, including errors. |
 | **Two constructors on the client** | The default constructor reads the token from `.env`. The second one accepts any token, which lets the 401 test run with an invalid token without changing any other code. |
 | **Model class** (`User`) | Request bodies are built from a typed object rather than hand-written JSON. `@JsonInclude(NON_NULL)` leaves out null fields, which is how the "missing name" case is sent. `@JsonIgnoreProperties(ignoreUnknown = true)` keeps the model working if the API adds fields. |
+| **Status code constants** (`HttpStatus.SC_*`) | Tests use `SC_CREATED`, `SC_NOT_FOUND` and so on instead of magic numbers, so the expected result reads as intent. The constants come from Apache `httpcore`, which REST Assured already brings in. |
 | **Assertion helpers** (`UserAssertions`) | `assertUserMatches` checks status, id and all four fields in one place and is shared by POST, GET and PUT. `assertValidationError` checks a 422 and confirms that the expected field is reported. |
 | **Dynamic test data** (`TestDataFactory`) | Only the email is random (UUID), because GoRest requires unique emails. The other fields are fixed so results are easy to reproduce. Negative tests start from `validUser()` and break one field each, so every test checks exactly one rule. |
 | **Test isolation and cleanup** | Each test creates its own user and does not depend on other tests or on existing data. `@AfterEach` deletes any user a test created. |
@@ -89,7 +90,7 @@ The negative cases cover the three main ways a client can be wrong: not authoris
 ## What I would do with more time
 
 - **Mock server (WireMock)** for fast, stable runs that do not depend on GoRest being up, and keep the live tests as a smaller smoke suite.
-- **Environment config file** (e.g. `config/dev.properties`) instead of a hard-coded base URL, so the same tests can run against different environments.
+- **Environment config file** (e.g. `config/dev.properties`) instead of the `BASE_URI` constant in `Endpoints`, so the same tests can run against different environments.
 - **Split test classes** into `UserCrudTest` and `UserValidationTest`, and add JUnit `@Tag`s (smoke / regression).
 - **JSON schema validation** to check the full response structure, not only selected fields.
 - **Automatic cleanup** in the client, so that any user created by a test is tracked and deleted, including when a negative test unexpectedly succeeds.

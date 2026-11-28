@@ -12,7 +12,6 @@ import io.restassured.specification.RequestSpecification;
 
 public class UserClient {
 
-    private static final String BASE_URI = "https://gorest.co.in/public/v2";
     private final String token;
 
     public UserClient() {
@@ -35,7 +34,7 @@ public class UserClient {
 
     private RequestSpecification request() {
         return given().log().ifValidationFails()
-                .baseUri(BASE_URI)
+                .baseUri(Endpoints.BASE_URI)
                 .header("Authorization", "Bearer " + token)
                 .contentType(ContentType.JSON);
     }

@@ -1,5 +1,6 @@
 package com.kchatchawan.gorest.assertion;
 
+import static org.apache.http.HttpStatus.SC_UNPROCESSABLE_ENTITY;
 import static org.hamcrest.Matchers.*;
 
 import com.kchatchawan.gorest.model.User;
@@ -22,7 +23,7 @@ public final class UserAssertions {
 
     public static void assertValidationError(Response response, String field) {
         response.then().log().ifValidationFails()
-                .statusCode(422)
+                .statusCode(SC_UNPROCESSABLE_ENTITY)
                 .body("field", hasItem(field));
     }
 }
